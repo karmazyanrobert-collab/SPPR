@@ -1,0 +1,68 @@
+import numpy as np
+from scipy.optimize import linprog
+import time
+
+start = time.time()
+
+# Стоимости перевозок (5 поставщиков × 5 потребителей)
+C = np.array([
+    [1, 3, 4, 2, 5],
+    [1, 2, 4, 1, 7],
+    [3, 4, 5, 9, 9],
+    [6, 3, 7, 6, 8],
+    [5, 6, 7, 3, 4]
+])
+
+# Запасы поставщиков и потребности потребителей
+supply = np.array([200, 200, 300, 300, 100])
+demand = np.array([200, 300, 400, 200, 300])
+
+# Балансировка задачи
+total_supply = supply.sum()
+total_demand = demand.sum()
+if total_supply < total_demand:
+    # Добавляем фиктивного поставщика
+    C = np.vstack([C, np.zeros(C.shape[1])])
+    supply = np.append(supply, total_demand - total_supply)
+elif total_demand < total_supply:
+    # Добавляем фиктивного потребителя
+    C = np.hstack([C, np.zeros((C.shape[0], 1))])
+    demand = np.append(demand, total_supply - total_demand)
+
+# Преобразуем задачу в стандартную форму линейного программирования
+num_supply, num_demand = C.shape
+c = C.flatten()
+
+A_eq = []
+b_eq = []
+
+# Ограничения по поставщикам (строки)
+for i in range(num_supply):
+    row = np.zeros(num_supply * num_demand)
+    row[i*num_demand:(i+1)*num_demand] = 1
+    A_eq.append(row)
+    b_eq.append(supply[i])
+
+# Ограничения по потребителям (столбцы)
+for j in range(num_demand):
+    col = np.zeros(num_supply * num_demand)
+    col[j::num_demand] = 1
+    A_eq.append(col)
+    b_eq.append(demand[j])
+
+A_eq = np.array(A_eq)
+b_eq = np.array(b_eq)
+
+# Решаем задачу
+res = linprog(c, A_eq=A_eq, b_eq=b_eq, bounds=(0, None), method='highs')
+
+# Выводим результаты
+x = res.x.reshape(num_supply, num_demand)
+print("Оптимальный план перевозок (матрица):")
+print(np.round(x, 2))
+
+print("\nМинимальная стоимость перевозки:")
+print(round(res.fun, 2))
+
+stop = time.time()
+print("\nВремя решения:", round(stop - start, 4), "сек")

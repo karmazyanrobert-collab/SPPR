@@ -1,0 +1,43 @@
+# Матрица игры
+matrix = [
+    [4, 0, 3, 8, 11],
+    [6, 9, 1, 4, 3],
+    [2, 3, 4, 3, 7],
+    [2, 11, 5, 0, 4],
+    [11, 5, 7, 3, 1]
+]
+
+# Смешанные стратегии
+P = [0.3, 0.19, 0.0, 0.05, 0.46]  # игрок A
+Q = [0.0, 0.28, 0.27, 0.42, 0.04] # игрок B
+
+# 1. Нижняя цена игры (α)
+lower_price = max(min(row) for row in matrix)
+
+# 2. Верхняя цена игры (β)
+upper_price = min(max(matrix[i][j] for i in range(len(matrix))) for j in range(len(matrix[0])))
+
+print(f"Нижняя цена игры (α) = {lower_price}")
+print(f"Верхняя цена игры (β) = {upper_price}")
+
+if lower_price == upper_price:
+    print(f"Седловая точка есть, v = {lower_price}")
+else:
+    print("Седловой точки нет, игра решается в смешанных стратегиях.")
+
+# 3. Выигрыш игрока A в ситуации (P,Q)
+H_PQ = 0
+for i in range(len(matrix)):
+    row_sum = sum(matrix[i][j] * Q[j] for j in range(len(Q)))
+    H_PQ += P[i] * row_sum
+
+print(f"Выигрыш игрока A в ситуации H(P,Q) = {H_PQ:.3f}")
+
+# 4. Выигрыши игрока A при чистых стратегиях B (B1..B5)
+H_PB = {}
+for j in range(len(matrix[0])):
+    col_sum = sum(P[i] * matrix[i][j] for i in range(len(matrix)))
+    H_PB[f"H(P,B{j+1})"] = col_sum
+
+for key, value in H_PB.items():
+    print(f"Выигрыш игрока A в ситуации {key} = {value:.3f}")
